@@ -69,7 +69,8 @@ export async function seedDemoData() {
   sellers.forEach(s => batch.set(doc(db, 'vendedores', s.id), { ...s, activo: true }));
   demoSales.forEach(s => {
     const ref = doc(collection(db, 'ventas'));
-    batch.set(ref, { ...s, id: undefined, fecha: new Date(s.fecha), creado: serverTimestamp() });
+    const { id, ...sale } = s;
+    batch.set(ref, { ...sale, fecha: new Date(s.fecha), creado: serverTimestamp() });
   });
   await batch.commit();
   return { products: initialProducts.length, sales: demoSales.length };
