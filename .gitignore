@@ -6,3 +6,6 @@ dist/
 .firebase/
 firebase-debug.log
 .DS_Store
+# Firebase Admin SDK credentials
+serviceAccountKey.json
+*-service-account*.json
