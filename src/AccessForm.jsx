@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from './firebase';
 
-export default function AccessForm({ onSuccess }) {
+export default function AccessForm() {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -13,7 +13,6 @@ export default function AccessForm({ onSuccess }) {
     const fields = new FormData(event.currentTarget);
     try {
       await signInWithEmailAndPassword(auth, fields.get('email').trim(), fields.get('password'));
-      onSuccess();
     } catch (failure) {
       setError(failure.code === 'auth/operation-not-allowed'
         ? 'Habilita el proveedor Correo electrónico/Contraseña en Firebase Authentication.'

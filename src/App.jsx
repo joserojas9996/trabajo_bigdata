@@ -14,8 +14,63 @@ const nav = [
 ];
 
 export default function App() {
-  const [page,setPage] = useState('dashboard');
-  const [data,setData] = useState(isFirebaseConfigured ? {products:[],sales:[],sellers:[],demo:false} : {products:initialProducts,sales:demoSales,sellers,demo:true});
+  if (!auth) {
+    return <Workspace initialData={{products:initialProducts,sales:demoSales,sellers,demo:true}}/>;
+  }
+  return <AuthenticatedWorkspace/>;
+}
+
+function AuthenticatedWorkspace() {
+  const [user,setUser] = useState(undefined);
+  const [authorized,setAuthorized] = useState(null);
+  const [error,setError] = useState('');
+  const [attempt,setAttempt] = useState(0);
+
+  useEffect(() => onAuthStateChanged(auth, currentUser => {
+    setAuthorized(null);
+    setError('');
+    setUser(currentUser);
+  }), []);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    loadDashboardData().then(data => {
+      if (active) setAuthorized({uid:user.uid,data});
+    }).catch(failure => {
+      if (!active) return;
+      setError(failure.code === 'permission-denied'
+        ? 'Esta cuenta requiere autorización para consultar el inventario.'
+        : 'No se pudo cargar el inventario. Intenta de nuevo.');
+    });
+    return () => { active = false; };
+  }, [user, attempt]);
+
+  if (user && authorized?.uid === user.uid) {
+    return <Workspace key={user.uid} initialData={authorized.data}/>;
+  }
+
+  return <main className="login-screen">
+    <section className="login-card" aria-labelledby="login-heading">
+      <div className="brand-mark"><Boxes size={22}/></div>
+      <h1 id="login-heading">{!user && user !== undefined ? 'Iniciar sesión' : 'Acceso al inventario'}</h1>
+      {user === null && <AccessForm/>}
+      {user === undefined && <p role="status">Verificando sesión…</p>}
+      {user && !error && <p role="status">Cargando inventario…</p>}
+      {user && error && <>
+        <p className="notice error" role="alert">{error}</p>
+        <div className="login-actions">
+          <button className="primary-button" onClick={()=>{setError('');setAttempt(value=>value+1);}}>Reintentar</button>
+          <button className="secondary-button" onClick={()=>signOut(auth)}>Cerrar sesión</button>
+        </div>
+      </>}
+    </section>
+  </main>;
+}
+
+function Workspace({initialData}) {
+  const [page,setPage] = useState('inventory');
+  const [data,setData] = useState(initialData);
   const [loading,setLoading] = useState(false);
   const [notice,setNotice] = useState('');
   const [search,setSearch] = useState('');
@@ -23,8 +78,6 @@ export default function App() {
   const [noticeError,setNoticeError] = useState(false);
   const [salesPage,setSalesPage] = useState(1);
   const [working,setWorking] = useState(false);
-  const [user,setUser] = useState(null);
-  const [accessOpen,setAccessOpen] = useState(false);
   const [accessDenied,setAccessDenied] = useState(false);
   const [saleOpen,setSaleOpen] = useState(false);
   const [stockOpen,setStockOpen] = useState(null);
@@ -45,18 +98,6 @@ export default function App() {
     }
     finally { setLoading(false); }
   };
-  useEffect(() => {
-    if (!auth) return;
-    return onAuthStateChanged(auth, currentUser => {
-      setUser(currentUser);
-      setData({products:[],sales:[],sellers:[],demo:false});
-      refresh();
-    });
-  }, []);
-  function closeAccess() {
-    setAccessOpen(false);
-    setNotice('');
-  }
   const salesTotal = data.sales.reduce((s,v)=>s+Number(v.total||0),0);
   const avgTicket = data.sales.length ? salesTotal/data.sales.length : 0;
   const lowStock = data.products.filter(p=>p.stock<=p.stockMinimo);
@@ -93,8 +134,7 @@ export default function App() {
   };
   function openSale() {
     setNoticeError(false);
-    if (accessDenied && !user) setAccessOpen(true);
-    else setSaleOpen(true);
+    setSaleOpen(true);
   }
 
   return <div className="app-shell">
@@ -105,18 +145,17 @@ export default function App() {
       <div className="sidebar-bottom"><div className="database-status"><span className={isFirebaseConfigured?'status-dot live':'status-dot'}/><div><b>{accessDenied?'Acceso restringido':isFirebaseConfigured?'Firebase configurado':'Modo demostración'}</b><small>{accessDenied?'Datos protegidos':isFirebaseConfigured?'Cloud Firestore':'Falta configurar .env'}</small></div></div><small className="version">PROYECTO ACADÉMICO · 2026</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><span className="eyebrow">SISTEMA DE ANÁLISIS COMERCIAL</span><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div><div className="top-actions"><span className={isFirebaseConfigured && !accessDenied ? 'connection-pill' : 'connection-pill demo'}><span/> {accessDenied ? 'Acceso restringido' : isFirebaseConfigured ? 'Firestore' : 'Demo local'}</span>{auth && <button className="secondary-button" onClick={()=>user ? signOut(auth) : setAccessOpen(true)}>{user ? 'Cerrar sesión' : 'Iniciar sesión'}</button>}<button className="icon-button" onClick={refresh} title="Actualizar"><RefreshCw size={17}/></button></div></header>
+      <header className="topbar"><div><span className="eyebrow">SISTEMA DE ANÁLISIS COMERCIAL</span><h1>{nav.find(n=>n[0]===page)?.[1]}</h1></div><div className="top-actions"><span className={isFirebaseConfigured && !accessDenied ? 'connection-pill' : 'connection-pill demo'}><span/> {accessDenied ? 'Acceso restringido' : isFirebaseConfigured ? 'Firestore' : 'Demo local'}</span>{auth && <button className="secondary-button" onClick={()=>signOut(auth)}>Cerrar sesión</button>}<button className="icon-button" onClick={refresh} title="Actualizar"><RefreshCw size={17}/></button></div></header>
       <div className="content">
         {notice&&<div className={noticeError ? "notice error" : "notice"} role="status"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
         {!isFirebaseConfigured&&<div className="demo-banner"><Database size={18}/><span><b>Vista previa activa.</b> Los datos mostrados son simulados y viven en memoria. Configura Firebase para guardar ventas e inventario permanentemente.</span></div>}
-        {accessDenied && <div className="demo-banner" role="status"><Database size={18}/>{user ? 'Esta cuenta requiere autorización para consultar inventario y ventas.' : 'Inicia sesión con una cuenta autorizada para consultar Firestore.'}{!user && <button className="secondary-button" onClick={()=>setAccessOpen(true)}>Iniciar sesión</button>}</div>}
+        {accessDenied && <div className="demo-banner" role="status"><Database size={18}/>Esta cuenta requiere autorización para consultar inventario y ventas.</div>}
         {page==='dashboard' &&<Dashboard data={data} salesTotal={salesTotal} avgTicket={avgTicket} lowStock={lowStock} channelsData={channelsData} lastSales={lastSales} onSale={openSale}/>}
         {page==='inventory'&&<section><div className="section-heading"><div><h2>Control de inventario</h2><p>Catálogo de componentes y disponibilidad actual.</p></div></div><div className="toolbar"><div className="search-box"><Search size={17}/><input placeholder="Buscar producto, código o categoría..." value={search} onChange={e=>setSearch(e.target.value)}/></div><span className="muted">{filteredProducts.length} productos</span></div><ProductTable products={filteredProducts} onMove={product=>{setNoticeError(false);setStockOpen(product);}}/></section>}
         {page==='sales'&&<section><div className="section-heading"><div><h2>Registro de ventas</h2><p>{data.sales.length} ventas registradas</p></div><button className="primary-button" onClick={openSale}><Plus size={16}/> Nueva venta</button></div><div className="table-card"><table><thead><tr><th>FOLIO</th><th>FECHA</th><th>CIUDAD</th><th>CANAL</th><th>VENDEDOR</th><th>PRODUCTOS</th><th>TOTAL</th></tr></thead><tbody>{[...data.sales].sort((a,b)=>dateValue(b.fecha)-dateValue(a.fecha)).slice((salesPage-1)*20,salesPage*20).map(s=><tr key={s.id}><td className="code">{s.folio}</td><td>{dateValue(s.fecha).toLocaleDateString('es-MX')}</td><td>{s.ciudad}</td><td>{s.canal}</td><td>{s.vendedorNombre}</td><td>{s.productos?.length||0}</td><td className="strong">{money(s.total)}</td></tr>)}</tbody></table></div><div className="pagination"><button className="secondary-button" disabled={salesPage<=1} onClick={()=>setSalesPage(salesPage-1)}>Anterior</button><span>Página {salesPage} de {Math.max(1,Math.ceil(data.sales.length/20))}</span><button className="secondary-button" disabled={salesPage*20>=data.sales.length} onClick={()=>setSalesPage(salesPage+1)}>Siguiente</button></div></section>}
         {page==='reports'&&<Reports data={data} top={top} citiesData={citiesData} channelsData={channelsData} sellersData={sellersData} days={days} setDays={setDays}/>}
       </div>
     </main>
-    {accessOpen && <Modal title="Acceso a Firestore" onClose={closeAccess}><AccessForm onSuccess={closeAccess}/></Modal>}
     {saleOpen&&<Modal title="Registrar nueva venta" onClose={()=>setSaleOpen(false)}><form onSubmit={submitSale} className="form-grid"><label>Ciudad<select value={saleForm.ciudad} onChange={e=>setSaleForm({...saleForm,ciudad:e.target.value})}>{cities.map(x=><option key={x}>{x}</option>)}</select></label><label>Canal<select value={saleForm.canal} onChange={e=>setSaleForm({...saleForm,canal:e.target.value})}>{channels.map(x=><option key={x}>{x}</option>)}</select></label><label>Vendedor<select value={saleForm.vendedorId} onChange={e=>setSaleForm({...saleForm,vendedorId:e.target.value})}>{data.sellers.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label><label>Método de pago<select value={saleForm.metodoPago} onChange={e=>setSaleForm({...saleForm,metodoPago:e.target.value})}>{['Efectivo','Tarjeta','Transferencia'].map(x=><option key={x}>{x}</option>)}</select></label><div className="cart-add"><select value={chosenProduct} onChange={e=>setChosenProduct(e.target.value)}><option value="">Seleccionar producto</option>{data.products.map(p=><option key={p.id} value={p.id}>{p.nombre} · {money(p.precioVenta)}</option>)}</select><input type="number" min="1" value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/><button type="button" className="secondary-button" onClick={addToCart}>Agregar</button></div><div className="cart-list">{cart.map(item=><div key={item.productoId}><span>{item.nombre} × {item.cantidad}</span><b>{money(item.precio*item.cantidad)}</b></div>)}</div><div className="cart-total"><span>Total</span><b>{money(cart.reduce((s,x)=>s+x.precio*x.cantidad,0))}</b></div>{noticeError && <p className="notice error span-two" role="alert">{notice}</p>}<button className="primary-button full" disabled={!cart.length || working || !isFirebaseConfigured}>Guardar venta</button></form></Modal>}
     {stockOpen&&<Modal title={`Movimiento · ${stockOpen.nombre}`} onClose={()=>setStockOpen(null)}><form className="form-grid" onSubmit={submitStock}><label>Tipo<select value={stockForm.tipo} onChange={e=>setStockForm({...stockForm,tipo:e.target.value})}><option value="entrada">Entrada</option><option value="salida">Salida</option></select></label><label>Cantidad<input type="number" min="1" required value={stockForm.cantidad} onChange={e=>setStockForm({...stockForm,cantidad:e.target.value})}/></label><label className="span-two">Motivo<input value={stockForm.motivo} onChange={e=>setStockForm({...stockForm,motivo:e.target.value})}/></label>{noticeError && <p className="notice error span-two" role="alert">{notice}</p>}<button className="primary-button full" disabled={working || !isFirebaseConfigured}>Guardar movimiento</button></form></Modal>}
     {loading&&<div className="loading-overlay"><RefreshCw className="spin"/> Actualizando datos…</div>}
