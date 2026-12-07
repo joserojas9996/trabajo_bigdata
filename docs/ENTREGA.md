@@ -97,7 +97,7 @@ Las cinco consultas consumen lecturas completas de `productos` y `ventas`. Los f
 4. Para una base vacía, autentica el entorno del SDK administrativo y ejecuta `npm run seed` con `GOOGLE_CLOUD_PROJECT`, `FIRESTORE_DATABASE_ID` y `GOOGLE_APPLICATION_CREDENTIALS` configuradas. Revisa [el manual](INSTALACION.md). El proyecto activo ya recibió la carga inicial.
 5. Ejecuta `npm run dev` o abre la [página publicada](https://joserojas9996.github.io/trabajo_bigdata/). La publicación configura las variables del SDK web en GitHub Actions. Las credenciales administrativas se usan únicamente en el entorno de carga.
 
-**Guion de exposición.** Enseña primero el conteo inicial de ventas en el panel y el inventario. Registra tres operaciones desde **Ventas → Nueva venta**, usando artículos disponibles. Verifica el incremento de tres operaciones y las salidas de inventario. En **Inventario → Entrada / salida**, prueba un movimiento y comprueba la actualización del stock. Abre **Consultas Big Data** y cambia N para demostrar el filtro de rotación.
+**Guion de exposición.** Enseña primero el conteo inicial de ventas en el panel y el inventario. Registra tres operaciones desde **Ventas → Nueva venta**, usando artículos disponibles. Verifica el incremento de tres operaciones y las salidas de inventario. En **Inventario → Entrada / salida**, prueba un movimiento y comprueba la actualización del stock. Abre **Consultas Big Data**, elige una consulta en el selector y cambia N en la consulta de bajo movimiento. El formulario de venta se deshabilita sin conexión. Al guardar, la transacción verifica las existencias vigentes antes de descontarlas.
 
 ## Evidencias
 

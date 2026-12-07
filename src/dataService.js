@@ -18,16 +18,26 @@ export async function loadDashboardData() {
 
 export async function createSale({ items, ciudad, canal, vendedorId, vendedorNombre, metodoPago }) {
   if (!db) throw new Error('Configura Firebase en el archivo .env para guardar ventas reales.');
+  if (globalThis.navigator?.onLine === false) throw new Error('Reconéctate a internet para registrar la venta.');
   if (!items?.length) throw new Error('Agrega al menos un producto a la venta.');
+  const quantities = new Map();
+  for (const {productoId,cantidad} of items) {
+    const requested = (quantities.get(productoId) ?? 0) + cantidad;
+    if (!Number.isSafeInteger(cantidad) || cantidad <= 0 || !Number.isSafeInteger(requested)) {
+      throw new Error('La cantidad debe ser un entero positivo.');
+    }
+    quantities.set(productoId, requested);
+  }
+  const entries = [...quantities.entries()];
   return runTransaction(db, async tx => {
-    const refs = items.map(item => doc(db, 'productos', item.productoId));
+    const refs = entries.map(([productoId]) => doc(db, 'productos', productoId));
     const snapshots = [];
     for (const ref of refs) snapshots.push(await tx.get(ref));
-    const lines = items.map((item, i) => {
+    const lines = entries.map(([productoId,cantidad], i) => {
       if (!snapshots[i].exists()) throw new Error('Uno de los productos ya no existe.');
       const p = snapshots[i].data();
-      if (p.stock < item.cantidad) throw new Error(`Stock insuficiente para ${p.nombre}.`);
-      return { productoId: refs[i].id, nombre: p.nombre, cantidad: item.cantidad, precioUnitario: p.precioVenta, subtotal: p.precioVenta * item.cantidad };
+      if (!Number.isSafeInteger(p.stock) || p.stock < cantidad) throw new Error(`Stock insuficiente para ${p.nombre}.`);
+      return { productoId, nombre: p.nombre, cantidad, precioUnitario: p.precioVenta, subtotal: p.precioVenta * cantidad };
     });
     const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
     const saleRef = doc(collection(db, 'ventas'));

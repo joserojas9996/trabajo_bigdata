@@ -51,3 +51,6 @@
 .login-card h1{margin:16px 0 22px;font:800 26px Manrope,sans-serif;color:#163730}
 .login-card>p{font-size:13px}
 .login-actions{display:flex;gap:10px}
+
+.report-picker{display:grid;gap:8px;max-width:420px;margin-bottom:18px;color:#163730;font-size:13px;font-weight:700}
+.report-picker select{width:100%;padding:10px 12px;border:1px solid #cddbd4;border-radius:8px;background:white;color:#163730;font:inherit}
