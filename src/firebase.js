@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const config = {
@@ -15,3 +16,4 @@ export const firebaseApp = isFirebaseConfigured ? initializeApp(config) : null;
 export const db = firebaseApp
   ? getFirestore(firebaseApp, import.meta.env.VITE_FIRESTORE_DATABASE_ID || '(default)')
   : null;
+export const auth = firebaseApp ? getAuth(firebaseApp) : null;

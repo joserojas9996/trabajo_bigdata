@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esOperador() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/operadores/$(request.auth.uid));
+    }
+    match /productos/{id} {
+      allow read: if esOperador();
+      allow update: if esOperador()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'actualizado'])
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= 0;
+    }
+    match /ventas/{id} {
+      allow read, create: if esOperador();
+    }
+    match /movimientos_inventario/{id} {
+      allow read, create: if esOperador();
+    }
+    match /vendedores/{id} {
+      allow read: if esOperador();
+    }
+    match /estadisticas_productos/{id} {
+      allow read: if esOperador();
+    }
+    match /resumenes_ventas/{id} {
+      allow read: if esOperador();
+    }
+  }
+}

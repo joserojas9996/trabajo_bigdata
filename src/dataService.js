@@ -109,12 +109,12 @@ export function aggregateProductStats(sales) {
   return [...map.values()].sort((a,b)=>b.unidades-a.unidades);
 }
 
-export function groupSales(sales, key) {
+export function groupSales(sales, key, labelKey = key) {
   const map = new Map();
   sales.forEach(s => {
-    const name = s[key] || 'Sin dato';
-    const row = map.get(name) || { nombre:name, operaciones:0, ingresos:0 };
-    row.operaciones++; row.ingresos += Number(s.total || 0); map.set(name,row);
+    const id = s[key] || 'Sin dato';
+    const row = map.get(id) || { id, nombre: s[labelKey] || id, operaciones:0, ingresos:0 };
+    row.operaciones++; row.ingresos += Number(s.total || 0); map.set(id,row);
   });
   return [...map.values()].map(r=>({...r, ticketPromedio:r.ingresos/r.operaciones})).sort((a,b)=>b.ingresos-a.ingresos);
 }

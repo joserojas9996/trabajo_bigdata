@@ -69,3 +69,13 @@ Abre en el navegador la dirección local que muestre Vite.
 
 ## Seguridad
 La clave privada de Firebase Admin tiene permisos administrativos y solo debe usarse localmente para la carga inicial. Nunca debe incluirse en GitHub. Para una versión de producción, protege la aplicación con autenticación, reglas de Firestore y operaciones críticas validadas desde backend/Cloud Functions.
+
+## Acceso a Firestore desde la página publicada
+
+1. En Firebase Console, abre **Authentication → Sign-in method** y habilita **Correo electrónico/Contraseña**.
+2. En **Authentication → Users**, crea una cuenta para la exposición y copia su UID.
+3. En **Firestore → Datos**, crea la colección `operadores` con un documento cuyo ID sea ese UID. Puedes agregar `activo: true` como dato descriptivo. La autorización depende de que exista el documento.
+4. Si el proyecto está dedicado a esta práctica, publica el contenido de [firestore.rules](../firestore.rules) en **Firestore → Reglas**. Si hay una política previa que deben conservar otras aplicaciones, integra las reglas de acceso de este proyecto en esa política.
+5. Abre GitHub Pages y usa **Iniciar sesión** con la cuenta creada. Comprueba el conteo de ventas y el inventario antes de exponer.
+
+Las reglas propuestas reservan el acceso a operadores aprobados. La carga inicial mediante el SDK de administración usa la autorización de Google Cloud. Mantén las cuentas de exposición, contraseñas y archivos de credenciales fuera de la documentación.
